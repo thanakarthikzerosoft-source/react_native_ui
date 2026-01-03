@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -8,11 +8,12 @@ import {
   ScrollView,
   TouchableOpacity,
   Modal,
-} from 'react-native';
-import { RouteProp } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useCart } from '../context/CartContext';
-import { useTheme } from '../context/ThemeContext';
+} from "react-native";
+import { RouteProp } from "@react-navigation/native";
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { useCart } from "../context/CartContext";
+import { useTheme } from "../context/ThemeContext";
+import { RootStackParamList } from "../../App";
 
 /* ===================== STYLES ===================== */
 const createStyles = (theme: any) =>
@@ -23,21 +24,21 @@ const createStyles = (theme: any) =>
     },
     center: {
       flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
+      justifyContent: "center",
+      alignItems: "center",
       backgroundColor: theme.background,
     },
     image: {
-      width: '100%',
+      width: "100%",
       height: 300,
-      resizeMode: 'contain',
+      resizeMode: "contain",
     },
     details: {
       padding: 20,
     },
     title: {
       fontSize: 22,
-      fontWeight: 'bold',
+      fontWeight: "bold",
       marginBottom: 10,
       color: theme.text,
     },
@@ -63,25 +64,25 @@ const createStyles = (theme: any) =>
       marginTop: 20,
     },
     addButtonText: {
-      color: '#fff',
+      color: "#fff",
       fontSize: 16,
-      textAlign: 'center',
-      fontWeight: 'bold',
+      textAlign: "center",
+      fontWeight: "bold",
     },
 
     /* MODAL */
     modalOverlay: {
       flex: 1,
-      backgroundColor: 'rgba(0,0,0,0.5)',
-      justifyContent: 'center',
-      alignItems: 'center',
+      backgroundColor: "rgba(0,0,0,0.5)",
+      justifyContent: "center",
+      alignItems: "center",
     },
     modalBox: {
       backgroundColor: theme.card,
       padding: 25,
       borderRadius: 15,
-      width: '80%',
-      alignItems: 'center',
+      width: "80%",
+      alignItems: "center",
     },
     modalText: {
       fontSize: 18,
@@ -95,21 +96,49 @@ const createStyles = (theme: any) =>
       borderRadius: 8,
     },
     closeButtonText: {
-      color: '#fff',
+      color: "#fff",
       fontSize: 16,
-      fontWeight: 'bold',
+      fontWeight: "bold",
+    },
+    qtyContainer: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginTop: 20,
+    },
+
+    qtyButton: {
+      backgroundColor: theme.primary,
+      width: 40,
+      height: 40,
+      borderRadius: 8,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+
+    qtyText: {
+      fontSize: 18,
+      fontWeight: "bold",
+      color: "#fff",
+    },
+
+    qtyValue: {
+      marginHorizontal: 20,
+      fontSize: 18,
+      fontWeight: "bold",
+      color: theme.text,
     },
   });
 
 /* ===================== TYPES ===================== */
-type RootStackParamList = {
-  CartDetail: { productId: string };
-};
+// type RootStackParamList = {
+//   CartDetail: { productId: string };
+// };
 
-type CartDetailRouteProp = RouteProp<RootStackParamList, 'CartDetail'>;
+type CartDetailRouteProp = RouteProp<RootStackParamList, "CartDetail">;
+// type CartDetailNavigationProp = NativeStackNavigationProp<RootStackParamList>;
 type CartDetailNavigationProp = NativeStackNavigationProp<
   RootStackParamList,
-  'CartDetail'
+  "CartDetail"
 >;
 
 type Props = {
@@ -124,6 +153,7 @@ type Product = {
   image: string;
   category: string;
   description: string;
+  quantity: number;
 };
 
 /* ===================== COMPONENT ===================== */
@@ -136,6 +166,7 @@ export default function CartDetail({ route, navigation }: Props) {
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
+  const [quantity, setQuantity] = useState(1);
 
   useEffect(() => {
     fetchProductDetails();
@@ -144,38 +175,59 @@ export default function CartDetail({ route, navigation }: Props) {
   const fetchProductDetails = async () => {
     try {
       const response = await fetch(
-        `http://192.168.1.53:3000/test?limit=100` // Fetch enough products to find the one we need
+        `https://api.zsstroe.zerosoft.in/test?limit=100` // Fetch enough products to find the one we need
       );
       if (!response.ok) {
-        throw new Error('Failed to fetch products');
+        throw new Error("Failed to fetch products");
       }
       const products: Product[] = await response.json();
-      const foundProduct = products.find(p => p._id === productId);
+      const foundProduct = products.find((p) => p._id === productId);
       setProduct(foundProduct || null);
     } catch (error) {
-      console.error('Error fetching product details:', error);
+      console.error("Error fetching product details:", error);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleAddToCart = () => {
+  const increaseQty = () => {
+    setQuantity((prev) => prev + 1);
+  };
+
+  const decreaseQty = () => {
+    if (quantity > 1) {
+      setQuantity((prev) => prev - 1);
+    }
+  };
+
+  // const handleAddToCart = () => {
+  //   if (!product) return;
+
+  //   addToCart({
+  //     id: product._id,
+  //     title: product.title,
+  //     price: product.price,
+  //     image: product.image,
+  //     category: product.category,
+  //     quantity: quantity,
+  //   });
+
+  //   setModalVisible(true);
+  // };
+
+  const handleAddToCart = async () => {
     if (!product) return;
-
-    addToCart({
-      id: product._id,
-      title: product.title,
-      price: product.price,
-      image: product.image,
-      category: product.category,
-    });
-
+    await addToCart(product._id, quantity);
+    console.log("add cart",product._id, quantity)
     setModalVisible(true);
   };
 
   const handleClose = () => {
     setModalVisible(false);
-    navigation.goBack();
+    // navigation.goBack();
+    navigation.navigate("Tabs", {
+      screen: "Cart",
+    });
   };
 
   /* ===================== STATES ===================== */
@@ -207,15 +259,22 @@ export default function CartDetail({ route, navigation }: Props) {
         <View style={styles.details}>
           <Text style={styles.title}>{product.title}</Text>
           <Text style={styles.price}>₹{product.price}</Text>
-          <Text style={styles.category}>
-            Category: {product.category}
-          </Text>
+          <Text style={styles.category}>Category: {product.category}</Text>
           <Text style={styles.description}>{product.description}</Text>
 
-          <TouchableOpacity
-            style={styles.addButton}
-            onPress={handleAddToCart}
-          >
+          <View style={styles.qtyContainer}>
+            <TouchableOpacity style={styles.qtyButton} onPress={decreaseQty}>
+              <Text style={styles.qtyText}>−</Text>
+            </TouchableOpacity>
+
+            <Text style={styles.qtyValue}>{quantity}</Text>
+
+            <TouchableOpacity style={styles.qtyButton} onPress={increaseQty}>
+              <Text style={styles.qtyText}>+</Text>
+            </TouchableOpacity>
+          </View>
+
+          <TouchableOpacity style={styles.addButton} onPress={handleAddToCart}>
             <Text style={styles.addButtonText}>Add to Cart</Text>
           </TouchableOpacity>
         </View>
@@ -225,14 +284,9 @@ export default function CartDetail({ route, navigation }: Props) {
       <Modal transparent animationType="fade" visible={modalVisible}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalBox}>
-            <Text style={styles.modalText}>
-              ✅ Product added to cart
-            </Text>
+            <Text style={styles.modalText}>✅ Product added to cart</Text>
 
-            <TouchableOpacity
-              style={styles.closeButton}
-              onPress={handleClose}
-            >
+            <TouchableOpacity style={styles.closeButton} onPress={handleClose}>
               <Text style={styles.closeButtonText}>Go to Cart</Text>
             </TouchableOpacity>
           </View>

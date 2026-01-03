@@ -1,51 +1,103 @@
-import { NavigationContainer } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { CartProvider } from './src/context/CartContext';
-import { ThemeProvider } from './src/context/ThemeContext';
+import { NavigationContainer } from "@react-navigation/native";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
-import Login from './src/auth/login';
-import Register from './src/auth/register';
-import TabNavigator from './src/tabs/tabNavigator';
-import CartDetail from './src/screens/cartDetail';
+import { CartProvider } from "./src/context/CartContext";
+import { ThemeProvider } from "./src/context/ThemeContext";
+import { AuthProvider, useAuth } from "./src/context/AuthContext";
 
-type RootStackParamList = {  //any informationis dont need if use undefind use is add(productId)
+import Login from "./src/auth/login";
+import Register from "./src/auth/register";
+import TabNavigator from "./src/tabs/tabNavigator";
+import CartDetail from "./src/screens/cartDetail";
+import OrderPage from "./src/screens/OrderPage";
+
+import { TouchableOpacity, View, ActivityIndicator } from "react-native";
+import { FontAwesome } from "@expo/vector-icons";
+
+export type RootStackParamList = {
   Login: undefined;
   Register: undefined;
-  Tabs: undefined;
+  Tabs:
+    | {
+
+        screen?: string;
+        params?: any;
+      }
+    | undefined;
   CartDetail: { productId: string };
+  OrderPage: { item: any };
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-export default function App() {
+function AppContent() {
+  const { token, loading } = useAuth();
+
+  // 🔄 Loader while checking token
+  if (loading) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
+
   return (
-    <ThemeProvider>
-      <CartProvider>
-        <NavigationContainer>
-          <Stack.Navigator initialRouteName="Login">
-            <Stack.Screen
-              name="Login"
-              component={Login}
-              options={{ headerShown: false }}
-            />
-            <Stack.Screen
-              name="Register"
-              component={Register}
-            />
-            <Stack.Screen
-              name="Tabs"
-              
-              component={TabNavigator}
-              options={{ headerShown: false }}
-            />
+    <NavigationContainer>
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        {token ? (
+          <>
+            <Stack.Screen name="Tabs" component={TabNavigator} />
             <Stack.Screen
               name="CartDetail"
               component={CartDetail}
-              options={{ title: 'Product Details' }}
+              options={({ navigation }) => ({
+                headerShown: true,
+                title: "Product Details",
+                headerRight: () => (
+                  <TouchableOpacity
+                    onPress={() =>
+                      navigation.navigate("Tabs", { screen: "Cart" })
+                    }
+                    style={{ marginRight: 15 }}
+                  >
+                    <FontAwesome
+                      name="shopping-cart"
+                      size={22}
+                      color="#000"
+                    />
+                  </TouchableOpacity>
+                ),
+              })}
             />
-          </Stack.Navigator>
-        </NavigationContainer>
-      </CartProvider>
-    </ThemeProvider>
+            <Stack.Screen
+              name="OrderPage"
+              component={OrderPage}
+              options={{
+                headerShown: true,
+                title: "Billing",
+              }}
+            />
+          </>
+        ) : (
+          <>
+            <Stack.Screen name="Login" component={Login} />
+            <Stack.Screen name="Register" component={Register} />
+          </>
+        )}
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <ThemeProvider>
+        <CartProvider>
+          <AppContent />
+        </CartProvider>
+      </ThemeProvider>
+    </AuthProvider>
   );
 }

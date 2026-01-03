@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FontAwesome } from '@expo/vector-icons';
 import { useState, useEffect } from 'react';
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 
 const createStyles = (theme: any) => StyleSheet.create({
   container: {
@@ -79,12 +80,14 @@ const createStyles = (theme: any) => StyleSheet.create({
 export default function User() {
   const navigation = useNavigation();
   const { isDark, toggleTheme, theme } = useTheme();
+  const { logout } = useAuth();
   const styles = createStyles(theme);
   const [user, setUser] = useState({ name: '', email: '' });
 
   useEffect(() => {
     const loadUserData = async () => {
       const userData = await AsyncStorage.getItem('user');
+      console.log("user",userData)
       if (userData) {
         setUser(JSON.parse(userData));
       }
@@ -92,15 +95,35 @@ export default function User() {
     loadUserData();
   }, []);
 
+  // const handleLogout = async () => {  
+  //   await logout();
+  //   navigation.dispatch(
+  //     CommonActions.reset({
+  //       index: 0,
+  //       routes: [{ name: 'Login' }],
+  //     })
+  //   );
+  // };
   const handleLogout = async () => {
-    await AsyncStorage.clear();
+  try {
+    // clear auth data
+    await AsyncStorage.multiRemove(['token', 'user']);
+
+    // if your AuthContext has cleanup logic
+    await logout();
+
+    // reset navigation to Login
     navigation.dispatch(
       CommonActions.reset({
         index: 0,
         routes: [{ name: 'Login' }],
       })
     );
-  };
+  } catch (error) {
+    console.log('Logout error:', error);
+  }
+};
+
 
   return (
     <View style={styles.container}>

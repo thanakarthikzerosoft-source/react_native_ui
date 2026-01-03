@@ -1,137 +1,222 @@
-import React, { useState } from 'react';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { FontAwesome } from '@expo/vector-icons';
-import { View, TextInput, StyleSheet, Text } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useState, useEffect } from "react";
+import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { FontAwesome } from "@expo/vector-icons";
+import { View, TextInput, StyleSheet, Text } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useCart } from "../context/CartContext";
+import { Platform, StatusBar } from "react-native";
 
-import Home from './home';
-import CartList from './cartlist';
-import User from './user';
+
+import Home from "./home";
+import CartList from "./cartlist";
+import User from "./user";
 
 const Tab = createBottomTabNavigator();
 
 export default function TabNavigator() {
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [user, setUser] = useState({ name: "" });
+
+  const { cart } = useCart();
+
+  const cartCount = cart.reduce((total, item) => total + item.quantity, 0);
+
+  useEffect(() => {
+    const loadData = async () => {
+      const userData = await AsyncStorage.getItem("user");
+      if (userData) setUser(JSON.parse(userData));
+    };
+    loadData();
+  }, []);
 
   return (
     <Tab.Navigator screenOptions={{ headerShown: true }}>
       <Tab.Screen
         name="Home"
         options={{
-          title: 'Home',
-          tabBarIcon: ({ color }) =>
-            <FontAwesome name="home" size={24} color={color} />,
-          header: () => (
-            <SafeAreaView edges={['top']} style={{ backgroundColor: '#fff' }}>
-              <View style={headerStyles.headerContainer}>
-                <Text style={headerStyles.title}>🛒 ZS Store</Text>
-
-                <View style={headerStyles.searchContainer}>
-                  <FontAwesome
-                    name="search"
-                    size={16}
-                    color="#999"
-                    style={headerStyles.searchIcon}
-                  />
-                  <TextInput
-                    style={headerStyles.searchInput}
-                    placeholder="Search..."
-                    value={searchQuery}
-                    onChangeText={setSearchQuery}
-                    placeholderTextColor="#999"
-                  />
-                </View>
-              </View>
-            </SafeAreaView>
-            // <View style={headerStyles.headerContainer}>
-            //   <Text style={headerStyles.title}>🛒 ZS Store</Text>
-            //   <View style={headerStyles.searchContainer}>
-            //     <FontAwesome name="search" size={16} color="#999" style={headerStyles.searchIcon} />
-            //     <TextInput
-            //       style={headerStyles.searchInput}
-            //       placeholder="Search..."
-            //       value={searchQuery}
-            //       onChangeText={setSearchQuery}
-            //       placeholderTextColor="#999"
-            //     />
-            //   </View>
-            // </View>   
+          tabBarIcon: ({ color }) => (
+            <FontAwesome name="home" size={24} color={color} />
           ),
+          // header: () => (
+          //   <SafeAreaView edges={["top"]} style={{ backgroundColor: "#fff" }}>
+          //     <View style={styles.headerContainer}>
+          //       <View style={{ flex: 1 }}>
+          //         <Text style={styles.title}>🛒 ZS Store</Text>
+          //         <Text style={styles.welcome}>Welcome {user.name}</Text>
+          //       </View>
+
+          //       <View style={styles.searchContainer}>
+          //         <FontAwesome name="search" size={14} color="#999" />
+          //         <TextInput
+          //           style={styles.searchInput}
+          //           placeholder="Search..."
+          //           value={searchQuery}
+          //           onChangeText={setSearchQuery}
+          //           placeholderTextColor="#999"
+          //         />
+          //       </View>
+
+          //       {/* 🔽 SEARCH SUGGESTIONS */}
+          //       {suggestions.length > 0 && (
+          //         <View style={styles.dropdown}>
+          //           {suggestions.map((item, index) => (
+          //             <Text
+          //               key={index}
+          //               style={styles.dropdownItem}
+          //               onPress={() => {
+          //                 setSearchQuery(item);
+          //                 setSuggestions([]);
+          //               }}
+          //             >
+          //               {item}
+          //             </Text>
+          //           ))}
+          //         </View>
+          //       )}
+          //     </View>
+          //   </SafeAreaView>
+          // ),
+          header: () => (
+  <SafeAreaView
+    edges={["top"]}
+    style={[
+      styles.safeHeader,
+      Platform.OS === "android" && {
+        paddingTop: StatusBar.currentHeight,
+      },
+    ]}
+  >
+    <View style={styles.headerContainer}>
+      {/* Title */}
+      <View>
+        <Text style={styles.title}>🛒 ZS Store</Text>
+        <Text style={styles.welcome}>Welcome {user.name}</Text>
+      </View>
+
+      {/* Search */}
+      <View style={styles.searchContainer}>
+        <FontAwesome name="search" size={14} color="#999" />
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Search..."
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          placeholderTextColor="#999"
+        />
+      </View>
+
+      {/* Suggestions */}
+      {suggestions.length > 0 && (
+        <View style={styles.dropdown}>
+          {suggestions.map((item, index) => (
+            <Text
+              key={index}
+              style={styles.dropdownItem}
+              onPress={() => {
+                setSearchQuery(item);
+                setSuggestions([]);
+              }}
+            >
+              {item}
+            </Text>
+          ))}
+        </View>
+      )}
+    </View>
+  </SafeAreaView>
+)
+
         }}
       >
-        {(props) => <Home {...props} searchQuery={searchQuery} />}
+        {(props) => (
+          <Home
+            {...props}
+            searchQuery={searchQuery}
+            setSuggestions={setSuggestions}
+          />
+        )}
       </Tab.Screen>
+
       <Tab.Screen
         name="Cart"
         component={CartList}
         options={{
-          title: 'Cart',
-          tabBarIcon: ({ color }) =>
-            <FontAwesome name="shopping-bag" size={24} color={color} />,
+          tabBarIcon: ({ color }) => (
+            <FontAwesome name="shopping-bag" size={24} color={color} />
+          ),
+          tabBarBadge: cartCount || undefined,
         }}
       />
+
       <Tab.Screen
         name="User"
         component={User}
         options={{
-          title: 'user',
-          tabBarIcon: ({ color }) =>
-            <FontAwesome name="user" size={24} color={color} />,
+          tabBarIcon: ({ color }) => (
+            <FontAwesome name="user" size={24} color={color} />
+          ),
         }}
       />
     </Tab.Navigator>
   );
 }
 
-const headerStyles = StyleSheet.create({
-  // headerContainer: {
-  //   backgroundColor: '#fff',
-  //   paddingTop: 30, 
-  //   paddingBottom: 10,
-  //   paddingHorizontal: 10,
-  //   borderBottomWidth: 1,
-  //   borderBottomColor: '#e0e0e0',
+const styles = StyleSheet.create({
+  safeHeader: {
+    backgroundColor: "#fff",
+  },
 
-  //   flexDirection: 'row',
-  //   alignContent:"center"
-  // },
   headerContainer: {
-  backgroundColor: '#fff',
-  paddingTop: 10,
-  paddingBottom: 10,
-  paddingHorizontal: 10,
-  borderBottomWidth: 1,
-  borderBottomColor: '#e0e0e0',
-  flexDirection: 'row',
-  alignItems: 'center',
-},
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    shadowColor: "#000",
+  },
+
   title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#007AFF',
-    marginBottom: 10,
-    flex: 1, 
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#007AFF",
   },
+
+  welcome: {
+    fontSize: 12,
+    color: "#666",
+    marginTop: 2,
+  },
+
   searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f0f0f0',
-    borderRadius: 8,
+    marginTop: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#f0f0f0",
+    borderRadius: 10,
     paddingHorizontal: 12,
-    height: 35,
-    width:170,
-    borderWidth: 0,
+    height: 38,
   },
-  searchIcon: {
-    marginRight: 8,
-  },
+
   searchInput: {
     flex: 1,
-    fontSize: 16,
-    color: '#333',
-     width:110,
+    marginLeft: 8,
+    fontSize: 14,
+  },
 
-     borderWidth: 0,outlineStyle: 'none' as any,
-     
+  dropdown: {
+    marginTop: 6,
+    backgroundColor: "#fff",
+    borderRadius: 10,
+    elevation: 6,
+    shadowColor: "#000",
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+  },
+
+  dropdownItem: {
+    padding: 12,
+    borderBottomWidth: 0.5,
+    borderColor: "#eee",
+    fontSize: 14,
   },
 });
+

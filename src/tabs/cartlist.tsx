@@ -1,16 +1,17 @@
-import React from 'react';
-import { View, Text, FlatList, Image, StyleSheet, Alert } from 'react-native';
-import { useCart } from '../context/CartContext';
-import { useTheme } from '../context/ThemeContext';
-
-type CartItem = {
-  id: string;
-  title: string;
-  price: number;
-  image: string;
-  category: string;
-  quantity: number;
-};
+import React from "react";
+import {
+  View,
+  Text,
+  FlatList,
+  Image,
+  StyleSheet,
+  TouchableOpacity,
+} from "react-native";
+import { useNavigation } from "@react-navigation/native";
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { RootStackParamList } from "../../App";
+import { useCart } from "../context/CartContext";
+import { useTheme } from "../context/ThemeContext";
 
 const createStyles = (theme: any) =>
   StyleSheet.create({
@@ -18,79 +19,147 @@ const createStyles = (theme: any) =>
       flex: 1,
       backgroundColor: theme.background,
     },
+
+    /* Empty Cart */
     center: {
       flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
+      justifyContent: "center",
+      alignItems: "center",
+      padding: 20,
     },
     emptyText: {
       fontSize: 18,
       color: theme.textSecondary,
+      fontWeight: "500",
+      marginTop: 8,
     },
+
+    /* List */
     list: {
-      padding: 10,
+      paddingHorizontal: 16,
+      paddingTop: 12,
+      paddingBottom: 20,
     },
+
+    /* Cart Card */
     cartItem: {
       backgroundColor: theme.card,
-      borderRadius: 12,
+      borderRadius: 16,
       padding: 12,
-      marginBottom: 10,
-      flexDirection: 'row',
-      shadowColor: '#000',
-      shadowOpacity: theme.shadowOpacity ?? 0.1,
-      shadowRadius: 5,
+      marginBottom: 14,
+      flexDirection: "row",
+      alignItems: "center",
+      shadowColor: theme.shadow,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.08,
+      shadowRadius: 8,
       elevation: 4,
     },
-    itemImage: {
-      width: 80,
-      height: 80,
-      borderRadius: 8,
+
+    /* Image */
+    imageWrapper: {
+      width: 90,
+      height: 90,
+      borderRadius: 12,
+      backgroundColor: theme.inputBackground,
+      alignItems: "center",
+      justifyContent: "center",
+      overflow: "hidden",
     },
+    itemImage: {
+      width: "100%",
+      height: "100%",
+      resizeMode: "contain",
+    },
+
+    /* Details */
     itemDetails: {
       flex: 1,
-      marginLeft: 12,
+      marginLeft: 14,
     },
     itemTitle: {
-      fontSize: 16,
-      fontWeight: 'bold',
+      fontSize: 15,
+      fontWeight: "600",
       color: theme.text,
-      marginBottom: 5,
+      marginBottom: 6,
+    },
+
+    priceRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginTop: 6,
     },
     itemPrice: {
-      fontSize: 14,
+      fontSize: 18,
       color: theme.primary,
-      marginBottom: 5,
+      fontWeight: "700",
+    },
+
+    qtyBadge: {
+      backgroundColor: theme.inputBackground,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: 20,
     },
     itemQuantity: {
-      fontSize: 14,
+      fontSize: 13,
       color: theme.textSecondary,
+      fontWeight: "600",
     },
   });
 
 export default function CartList() {
   const { cart } = useCart();
   const { theme } = useTheme();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const styles = createStyles(theme);
 
   if (cart.length === 0) {
     return (
       <View style={styles.center}>
-        <Text style={styles.emptyText}>Your cart is empty.</Text>
+        <Text style={styles.emptyText}>🛒 Your cart is empty</Text>
       </View>
     );
   }
 
-  const renderItem = ({ item }: { item: CartItem }) => (
-    <View style={styles.cartItem}>
-      <Image source={{ uri: item.image }} style={styles.itemImage} />
-      <View style={styles.itemDetails}>
-        <Text style={styles.itemTitle}>{item.title}</Text>
-        <Text style={styles.itemPrice}>₹{item.price}</Text>
-        <Text style={styles.itemQuantity}>
-          Quantity: {item.quantity}
-        </Text>
+  const renderItem = ({ item }: any) => (
+    <TouchableOpacity
+      style={styles.cartItem}
+      activeOpacity={0.85}
+      onPress={() =>
+        navigation.navigate("OrderPage", {
+          item: {
+            ...item.productId,
+            quantity: item.quantity,
+          },
+        })
+      }
+    >
+      <View style={styles.imageWrapper}>
+        <Image
+          source={{ uri: item.productId.image }}
+          style={styles.itemImage}
+        />
       </View>
-    </View>
+
+      <View style={styles.itemDetails}>
+        <Text style={styles.itemTitle} numberOfLines={2}>
+          {item.productId.title}
+        </Text>
+
+        <View style={styles.priceRow}>
+          <Text style={styles.itemPrice}>₹{item.productId.price}</Text>
+
+          <View style={styles.qtyBadge}>
+            <Text style={styles.itemQuantity}>
+              Qty: {item.quantity}
+            </Text>
+          </View>
+        </View>
+      </View>
+    </TouchableOpacity>
   );
 
   return (
@@ -98,8 +167,9 @@ export default function CartList() {
       <FlatList
         data={cart}
         renderItem={renderItem}
-        keyExtractor={(item) => item.id.toString()}
+        keyExtractor={(item) => item.productId._id}
         contentContainerStyle={styles.list}
+        showsVerticalScrollIndicator={false}
       />
     </View>
   );
